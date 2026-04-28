@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Insurance Content Creator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-900: #0f172a;
+      --blue-800: #1e3a5f;
+      --blue-700: #1d4ed8;
+      --blue-600: #2563eb;
+      --blue-500: #3b82f6;
+      --blue-400: #60a5fa;
+      --blue-100: #dbeafe;
+      --blue-50:  #eff6ff;
+      --gray-800: #1f2937;
+      --gray-700: #374151;
+      --gray-600: #4b5563;
+      --gray-400: #9ca3af;
+      --gray-200: #e5e7eb;
+      --gray-100: #f3f4f6;
+      --white:    #ffffff;
+      --green-500: #22c55e;
+      --green-100: #dcfce7;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, var(--blue-900) 0%, #0c1a3a 100%);
+      min-height: 100vh;
+      color: var(--gray-800);
+    }
+
+    /* ── Header ── */
+    header {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    header .logo {
+      width: 36px; height: 36px;
+      background: var(--blue-600);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+    }
+    header h1 { color: var(--white); font-size: 1.25rem; font-weight: 700; }
+    header p  { color: var(--blue-400); font-size: 0.8rem; margin-top: 1px; }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 1.5rem 2rem 0;
+      gap: 0;
+    }
+    .step-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      max-width: 200px;
+      position: relative;
+    }
+    .step-node:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 16px;
+      left: calc(50% + 16px);
+      width: calc(100% - 32px);
+      height: 2px;
+      background: rgba(255,255,255,0.2);
+      transition: background 0.3s;
+    }
+    .step-node.done:not(:last-child)::after { background: var(--blue-500); }
+    .step-circle {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700;
+      color: rgba(255,255,255,0.5);
+      transition: all 0.3s;
+      z-index: 1;
+    }
+    .step-node.active .step-circle {
+      background: var(--blue-600);
+      border-color: var(--blue-400);
+      color: var(--white);
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.3);
+    }
+    .step-node.done .step-circle {
+      background: var(--green-500);
+      border-color: var(--green-500);
+      color: var(--white);
+    }
+    .step-label {
+      margin-top: 0.5rem;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.4);
+      text-align: center;
+      transition: color 0.3s;
+    }
+    .step-node.active .step-label { color: var(--blue-400); font-weight: 600; }
+    .step-node.done  .step-label { color: rgba(255,255,255,0.6); }
+
+    /* ── Main card ── */
+    main {
+      max-width: 800px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1rem;
+    }
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--blue-800);
+      margin-bottom: 0.35rem;
+    }
+    .section-sub {
+      font-size: 0.875rem;
+      color: var(--gray-600);
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Form fields ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-group.full { grid-column: span 2; }
+    label { font-size: 0.8rem; font-weight: 600; color: var(--gray-700); }
+    input, select, textarea {
+      border: 1.5px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.9rem;
+      color: var(--gray-800);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: var(--white);
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue-500);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+    }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--blue-600);
+      color: var(--white);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-700); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,0.4); }
+    .btn-primary:disabled { background: var(--gray-400); cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-secondary {
+      background: var(--gray-100);
+      color: var(--gray-700);
+    }
+    .btn-secondary:hover { background: var(--gray-200); }
+    .btn-sm { padding: 0.4rem 0.85rem; font-size: 0.8rem; }
+    .btn-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+
+    /* ── Streaming output box ── */
+    .output-box {
+      background: var(--gray-100);
+      border: 1.5px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 1.25rem;
+      min-height: 120px;
+      font-size: 0.875rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      color: var(--gray-800);
+      position: relative;
+      overflow-y: auto;
+      max-height: 480px;
+    }
+    .output-box.streaming { border-color: var(--blue-400); }
+    .output-box.streaming::after {
+      content: "▌";
+      display: inline-block;
+      animation: blink 0.8s step-start infinite;
+      color: var(--blue-500);
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .output-box p  { margin: 0 0 0.5em; }
+    .output-box h3 { font-size: 1rem; font-weight: 700; color: var(--blue-800); margin: 0.75em 0 0.25em; }
+    .output-box strong { font-weight: 700; }
+    .output-box em { font-style: italic; }
+    .output-box code { background: rgba(0,0,0,0.07); border-radius: 4px; padding: 0 3px; font-family: monospace; }
+    .output-box hr { border: none; border-top: 1.5px solid var(--gray-200); margin: 0.75em 0; }
+    .output-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--gray-600);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: var(--white);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Day picker ── */
+    .day-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .day-btn {
+      padding: 0.6rem 0;
+      border-radius: 8px;
+      border: 1.5px solid var(--gray-200);
+      background: var(--white);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      color: var(--gray-700);
+    }
+    .day-btn:hover { border-color: var(--blue-400); color: var(--blue-600); }
+    .day-btn.selected {
+      background: var(--blue-600);
+      border-color: var(--blue-600);
+      color: var(--white);
+    }
+
+    /* ── Toggle buttons (type/platform) ── */
+    .toggle-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .toggle-btn {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      border: 1.5px solid var(--gray-200);
+      background: var(--white);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--gray-700);
+    }
+    .toggle-btn:hover { border-color: var(--blue-400); }
+    .toggle-btn.selected {
+      background: var(--blue-50);
+      border-color: var(--blue-500);
+      color: var(--blue-700);
+      font-weight: 600;
+    }
+
+    /* ── Step 3 branch cards ── */
+    .branch-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .branch-card {
+      border: 1.5px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .branch-card:hover { border-color: var(--blue-400); box-shadow: 0 2px 10px rgba(59,130,246,0.15); }
+    .branch-card.selected {
+      border-color: var(--blue-500);
+      background: var(--blue-50);
+    }
+    .branch-card .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .branch-card h4 { font-size: 0.95rem; font-weight: 700; color: var(--gray-800); }
+    .branch-card p  { font-size: 0.78rem; color: var(--gray-600); margin-top: 0.25rem; }
+
+    /* ── Copy button ── */
+    .copy-btn {
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--gray-200);
+      background: var(--white);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--gray-600);
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: var(--blue-400); color: var(--blue-600); }
+    .copy-btn.copied { border-color: var(--green-500); color: var(--green-500); }
+
+    /* ── Info badge ── */
+    .info-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--blue-50);
+      border: 1px solid var(--blue-100);
+      border-radius: 6px;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--blue-700);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Workflow overview strip ── */
+    .workflow-strip {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      background: var(--blue-50);
+      border: 1px solid var(--blue-100);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.75rem;
+      font-size: 0.78rem;
+      color: var(--blue-700);
+      flex-wrap: wrap;
+    }
+    .workflow-strip span { font-weight: 600; }
+    .workflow-strip .arrow { color: var(--blue-400); }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: span 1; }
+      .day-grid { grid-template-columns: repeat(4, 1fr); }
+      .branch-cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛡️</div>
+  <div>
+    <h1>AI Insurance Content Creator</h1>
+    <p>AI-powered social media content in 4 steps</p>
+  </div>
+</header>
+
+<!-- Progress -->
+<div class="progress-wrap" id="progressWrap">
+  <div class="step-node active" data-step="0">
+    <div class="step-circle">1</div>
+    <div class="step-label">Profile</div>
+  </div>
+  <div class="step-node" data-step="1">
+    <div class="step-circle">2</div>
+    <div class="step-label">Calendar</div>
+  </div>
+  <div class="step-node" data-step="2">
+    <div class="step-circle">3</div>
+    <div class="step-label">Post</div>
+  </div>
+  <div class="step-node" data-step="3">
+    <div class="step-circle">4</div>
+    <div class="step-label">Output</div>
+  </div>
+</div>
+
+<main>
+  <div class="card" id="mainCard">
+
+    <!-- ═══════════════════════════════ STEP 0 — PROFILE ═══════════════════════════════ -->
+    <div id="step0">
+      <div class="workflow-strip">
+        <span>Step 1</span><span class="arrow">→</span> Profile
+        <span class="arrow">→</span><span>Step 2</span><span class="arrow">→</span> Calendar
+        <span class="arrow">→</span><span>Step 3</span><span class="arrow">→</span> Post
+        <span class="arrow">→</span><span>Step 4</span><span class="arrow">→</span> Image Prompt / Video Script
+      </div>
+      <div class="section-title">Your Agent Profile</div>
+      <div class="section-sub">Tell us about yourself so Claude can craft hyper-personalised content.</div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="pName">Your Name</label>
+          <input id="pName" type="text" placeholder="e.g. Sarah Johnson" />
+        </div>
+        <div class="form-group">
+          <label for="pNiche">Insurance Specialty</label>
+          <input id="pNiche" type="text" placeholder="e.g. Life Insurance, Auto, Home…" />
+        </div>
+        <div class="form-group">
+          <label for="pLocation">Location</label>
+          <input id="pLocation" type="text" placeholder="e.g. Austin, Texas" />
+        </div>
+        <div class="form-group">
+          <label for="pTone">Brand Tone</label>
+          <select id="pTone">
+            <option value="">Select tone…</option>
+            <option>Professional & Authoritative</option>
+            <option>Friendly & Approachable</option>
+            <option>Educational & Informative</option>
+            <option>Conversational & Relatable</option>
+            <option>Empathetic & Caring</option>
+            <option>Bold & Energetic</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label for="pAudience">Target Audience</label>
+          <textarea id="pAudience" placeholder="e.g. Young families in Austin aged 28–45 who are first-time homeowners looking for bundled home + life insurance…"></textarea>
+        </div>
+      </div>
+
+      <div class="btn-actions">
+        <button class="btn btn-primary" id="btn0" onclick="startCalendar()">
+          Generate Content Calendar →
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ STEP 1 — CALENDAR ═══════════════════════════════ -->
+    <div id="step1" style="display:none;">
+      <div class="section-title">7-Day Content Calendar</div>
+      <div class="section-sub">Claude is crafting your personalised insurance content plan.</div>
+
+      <div class="output-label">
+        <span>📅 Your Content Calendar</span>
+        <button class="copy-btn" id="copyCalBtn" onclick="copyText('calOutput','copyCalBtn')" style="display:none;">Copy</button>
+      </div>
+      <div class="output-box" id="calOutput">Generating your calendar…</div>
+
+      <div class="btn-actions" id="calActions" style="display:none;">
+        <button class="btn btn-secondary" onclick="goToStep(0)">← Edit Profile</button>
+        <button class="btn btn-primary" onclick="goToStep(2)">Draft a Post →</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ STEP 2 — POST ═══════════════════════════════ -->
+    <div id="step2" style="display:none;">
+      <div class="section-title">Draft Your Post</div>
+      <div class="section-sub">Select a day from your calendar, then let Claude write the perfect Hook → Value → CTA post.</div>
+
+      <div class="output-label" style="margin-bottom:0.5rem;">
+        <span>📅 Choose a Day</span>
+      </div>
+      <div class="day-grid" id="dayGrid"></div>
+
+      <div class="output-label">
+        <span>📱 Post Draft</span>
+        <button class="copy-btn" id="copyPostBtn" onclick="copyText('postOutput','copyPostBtn')" style="display:none;">Copy</button>
+      </div>
+      <div class="output-box" id="postOutput" style="min-height:80px; color: var(--gray-400);">Select a day to generate the post.</div>
+
+      <div class="btn-actions" id="postActions" style="display:none;">
+        <button class="btn btn-secondary" onclick="goToStep(1)">← Back to Calendar</button>
+        <button class="btn btn-primary" onclick="goToStep(3)">Create Content Assets →</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ STEP 3 — OUTPUT ═══════════════════════════════ -->
+    <div id="step3" style="display:none;">
+      <div class="section-title">Content Assets</div>
+      <div class="section-sub">Choose your content type and platform, then generate the final asset.</div>
+
+      <div class="info-badge" id="dayBadge">📌 Day — selected post</div>
+
+      <div class="output-label" style="margin-bottom:0.5rem;"><span>Choose Content Type</span></div>
+      <div class="branch-cards">
+        <div class="branch-card" id="typeStatic" onclick="selectType('static')">
+          <div class="icon">🖼️</div>
+          <h4>Static Post</h4>
+          <p>AI image prompt for Gemini or Dreamina</p>
+        </div>
+        <div class="branch-card" id="typeReel" onclick="selectType('reel')">
+          <div class="icon">🎬</div>
+          <h4>Video Reel</h4>
+          <p>35–45 sec script ready for HeyGen</p>
+        </div>
+      </div>
+
+      <div class="output-label" style="margin-bottom:0.5rem;"><span>Choose Platform</span></div>
+      <div class="toggle-group" id="platformGroup">
+        <button class="toggle-btn" onclick="selectPlatform('instagram')">📷 Instagram</button>
+        <button class="toggle-btn" onclick="selectPlatform('facebook')">👥 Facebook</button>
+        <button class="toggle-btn" onclick="selectPlatform('linkedin')">💼 LinkedIn</button>
+        <button class="toggle-btn" onclick="selectPlatform('tiktok')">🎵 TikTok</button>
+      </div>
+
+      <div style="margin-bottom:0.75rem;">
+        <button class="btn btn-primary" id="btnGenAsset" onclick="generateAsset()" disabled>
+          Generate Asset
+        </button>
+      </div>
+
+      <div class="output-label">
+        <span id="assetLabel">🎨 Output</span>
+        <button class="copy-btn" id="copyAssetBtn" onclick="copyText('assetOutput','copyAssetBtn')" style="display:none;">Copy</button>
+      </div>
+      <div class="output-box" id="assetOutput" style="min-height:80px; color: var(--gray-400);">Select content type and platform above.</div>
+
+      <div class="btn-actions">
+        <button class="btn btn-secondary" onclick="goToStep(2)">← Back to Post</button>
+        <button class="btn btn-primary" onclick="startOver()">Start New Calendar ↺</button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  /* ═══════════════════════════ State ═══════════════════════════ */
+  const state = {
+    step: 0,
+    profile: {},
+    calendar: '',
+    day: null,
+    post: '',
+    contentType: null,  // "static" | "reel"
+    platform: null,
+  };
+
+  /* ═══════════════════════════ Utilities ═══════════════════════════ */
+  function renderMarkdown(raw) {
+    return raw
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      // headings
+      .replace(/^#{3}\s+(.+)$/gm, '<h3>$1</h3>')
+      .replace(/^#{2}\s+(.+)$/gm, '<h3>$1</h3>')
+      .replace(/^#{1}\s+(.+)$/gm, '<h3>$1</h3>')
+      // bold+italic, bold, italic
+      .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      // inline code
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      // horizontal rule
+      .replace(/^---$/gm, '<hr>')
+      // line breaks → paragraphs (double newline)
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function setOutputHTML(el, raw) {
+    el.innerHTML = '<p>' + renderMarkdown(raw) + '</p>';
+  }
+
+  function copyText(elId, btnId) {
+    const el = document.getElementById(elId);
+    const text = el.innerText || el.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById(btnId);
+      btn.textContent = '✓ Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  /* ═══════════════════════════ Progress UI ═══════════════════════════ */
+  function updateProgress(step) {
+    document.querySelectorAll('.step-node').forEach((node, i) => {
+      node.classList.remove('active', 'done');
+      if (i < step)  node.classList.add('done');
+      if (i === step) node.classList.add('active');
+    });
+  }
+
+  function goToStep(n) {
+    document.getElementById('step' + state.step).style.display = 'none';
+    state.step = n;
+    document.getElementById('step' + n).style.display = '';
+    updateProgress(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ═══════════════════════════ SSE Streaming ═══════════════════════════ */
+  async function streamContent(url, data, outputEl, onDone) {
+    outputEl.classList.add('streaming');
+    outputEl.innerHTML = '';
+    let raw = '';
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      outputEl.classList.remove('streaming');
+      outputEl.innerHTML = '<span style="color:red">Error: ' + err + '</span>';
+      return;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+
+      for (const part of parts) {
+        if (!part.startsWith('data: ')) continue;
+        const payload = part.slice(6).trim();
+        if (payload === '[DONE]') {
+          outputEl.classList.remove('streaming');
+          setOutputHTML(outputEl, raw);
+          if (onDone) onDone(raw);
+          return;
+        }
+        try {
+          const obj = JSON.parse(payload);
+          if (obj.text) {
+            raw += obj.text;
+            // live render while streaming
+            outputEl.innerHTML = '<p>' + renderMarkdown(raw) + '</p>';
+          }
+        } catch (_) {}
+      }
+    }
+
+    outputEl.classList.remove('streaming');
+    setOutputHTML(outputEl, raw);
+    if (onDone) onDone(raw);
+  }
+
+  /* ═══════════════════════════ Profile helpers ═══════════════════════════ */
+  function collectProfile() {
+    return {
+      name:            document.getElementById('pName').value.trim(),
+      niche:           document.getElementById('pNiche').value.trim(),
+      location:        document.getElementById('pLocation').value.trim(),
+      target_audience: document.getElementById('pAudience').value.trim(),
+      tone:            document.getElementById('pTone').value,
+    };
+  }
+
+  function validateProfile(p) {
+    if (!p.name)            return 'Please enter your name.';
+    if (!p.niche)           return 'Please enter your insurance specialty.';
+    if (!p.location)        return 'Please enter your location.';
+    if (!p.tone)            return 'Please select a brand tone.';
+    if (!p.target_audience) return 'Please describe your target audience.';
+    return null;
+  }
+
+  /* ═══════════════════════════ STEP 1 — Calendar ═══════════════════════════ */
+  async function startCalendar() {
+    const profile = collectProfile();
+    const err = validateProfile(profile);
+    if (err) { alert(err); return; }
+
+    state.profile = profile;
+
+    const btn = document.getElementById('btn0');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Generating…';
+
+    goToStep(1);
+
+    const calOut = document.getElementById('calOutput');
+    document.getElementById('calActions').style.display = 'none';
+    document.getElementById('copyCalBtn').style.display = 'none';
+
+    await streamContent('/api/calendar', { profile }, calOut, (raw) => {
+      state.calendar = raw;
+      document.getElementById('calActions').style.display = '';
+      document.getElementById('copyCalBtn').style.display = '';
+      btn.disabled = false;
+      btn.innerHTML = 'Generate Content Calendar →';
+    });
+  }
+
+  /* ═══════════════════════════ STEP 2 — Post ═══════════════════════════ */
+  function buildDayGrid() {
+    const grid = document.getElementById('dayGrid');
+    grid.innerHTML = '';
+    for (let d = 1; d <= 7; d++) {
+      const b = document.createElement('button');
+      b.className = 'day-btn' + (state.day === d ? ' selected' : '');
+      b.textContent = 'Day ' + d;
+      b.onclick = () => selectDay(d);
+      grid.appendChild(b);
+    }
+  }
+
+  async function selectDay(d) {
+    state.day = d;
+    state.post = '';
+    // update grid UI
+    document.querySelectorAll('.day-btn').forEach((b, i) => {
+      b.classList.toggle('selected', i + 1 === d);
+    });
+
+    document.getElementById('postActions').style.display = 'none';
+    document.getElementById('copyPostBtn').style.display = 'none';
+
+    const postOut = document.getElementById('postOutput');
+    await streamContent('/api/post', {
+      profile: state.profile,
+      calendar: state.calendar,
+      day_number: d,
+    }, postOut, (raw) => {
+      state.post = raw;
+      document.getElementById('postActions').style.display = '';
+      document.getElementById('copyPostBtn').style.display = '';
+    });
+  }
+
+  // Override goToStep for step 2 to also build day grid
+  const _origGoToStep = goToStep;
+
+  /* ═══════════════════════════ STEP 3 — Content Assets ═══════════════════════════ */
+  function selectType(type) {
+    state.contentType = type;
+    document.getElementById('typeStatic').classList.toggle('selected', type === 'static');
+    document.getElementById('typeReel').classList.toggle('selected', type === 'reel');
+    checkAssetReady();
+    // update label
+    document.getElementById('assetLabel').textContent =
+      type === 'static' ? '🎨 Image Prompt' : '🎬 Video Script';
+  }
+
+  function selectPlatform(p) {
+    state.platform = p;
+    document.querySelectorAll('#platformGroup .toggle-btn').forEach(btn => {
+      btn.classList.toggle('selected', btn.textContent.toLowerCase().includes(p));
+    });
+    checkAssetReady();
+  }
+
+  function checkAssetReady() {
+    document.getElementById('btnGenAsset').disabled = !(state.contentType && state.platform);
+  }
+
+  async function generateAsset() {
+    const assetOut = document.getElementById('assetOutput');
+    document.getElementById('copyAssetBtn').style.display = 'none';
+
+    const url = state.contentType === 'static' ? '/api/image-prompt' : '/api/video-script';
+    await streamContent(url, {
+      profile: state.profile,
+      post: state.post,
+      content_type: state.contentType,
+      platform: state.platform,
+    }, assetOut, () => {
+      document.getElementById('copyAssetBtn').style.display = '';
+    });
+  }
+
+  function startOver() {
+    state.step = 0;
+    state.calendar = '';
+    state.day = null;
+    state.post = '';
+    state.contentType = null;
+    state.platform = null;
+
+    // reset step 3 UI
+    document.getElementById('typeStatic').classList.remove('selected');
+    document.getElementById('typeReel').classList.remove('selected');
+    document.querySelectorAll('#platformGroup .toggle-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('assetOutput').style.color = 'var(--gray-400)';
+    document.getElementById('assetOutput').innerHTML = 'Select content type and platform above.';
+    document.getElementById('copyAssetBtn').style.display = 'none';
+    document.getElementById('btnGenAsset').disabled = true;
+
+    goToStep(0);
+  }
+
+  /* ═══════════════════════════ Init ═══════════════════════════ */
+  (function init() {
+    buildDayGrid();
+
+    // Patch goToStep to rebuild day grid when going to step 2
+    const orig = goToStep;
+    window.goToStep = function(n) {
+      orig(n);
+      if (n === 2) {
+        buildDayGrid();
+        // update day badge for step 3
+      }
+      if (n === 3) {
+        const dayLabel = state.day ? 'Day ' + state.day : 'No day selected';
+        document.getElementById('dayBadge').textContent = '📌 ' + dayLabel + ' — ready to publish';
+      }
+    };
+  })();
+</script>
+</body>
+</html>
